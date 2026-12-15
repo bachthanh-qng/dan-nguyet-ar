@@ -51,14 +51,14 @@
       width: min(68vw, 300px);
       height: min(68vw, 300px);
       border-radius: 22px;
-      box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.14);
+      box-shadow: inset 0 0 0 1px rgba(245, 235, 224, 0.16);
     }
 
     .reticle-corner {
       position: absolute;
       width: 26px;
       height: 26px;
-      border-color: rgba(251, 191, 36, 0.85);
+      border-color: rgba(231, 214, 192, 0.85);
       border-style: solid;
       border-width: 0;
     }
@@ -77,11 +77,11 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: rgba(20, 15, 11, 0.78);
+      background: rgba(24, 18, 14, 0.78);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(245, 158, 11, 0.38);
-      color: #fef3c7;
+      border: 1px solid rgba(214, 188, 155, 0.35);
+      color: #f5ebe0;
       font-size: 13px;
       font-weight: 500;
       padding: 8px 16px;
@@ -99,8 +99,8 @@
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #fbbf24;
-      box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
+      background: #d6bc9b;
+      box-shadow: 0 0 8px rgba(214, 188, 155, 0.75);
       flex-shrink: 0;
     }
 
@@ -113,31 +113,31 @@
 
     .hotspot-btn {
       position: absolute;
-      width: 38px;
-      height: 38px;
-      margin-left: -19px;
-      margin-top: -19px;
+      width: 36px;
+      height: 36px;
+      margin-left: -18px;
+      margin-top: -18px;
       border-radius: 50%;
-      border: 2px solid rgba(255, 251, 235, 0.95);
-      background: linear-gradient(145deg, #d97706, #92400e);
-      color: #fffbeb;
-      font-size: 14px;
+      border: 2px solid rgba(250, 245, 240, 0.92);
+      background: linear-gradient(145deg, #7c4a2d, #4a2b18);
+      color: #faf5f0;
+      font-size: 13px;
       font-weight: 700;
       display: none;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(245, 158, 11, 0.24);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(214, 188, 155, 0.2);
       pointer-events: auto;
       cursor: pointer;
       transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .hotspot-btn.active {
-      background: linear-gradient(145deg, #fde68a, #f59e0b);
-      color: #1c1917;
+      background: linear-gradient(145deg, #f5ebe0, #d6bc9b);
+      color: #29180e;
       border-color: #ffffff;
       transform: scale(1.16);
-      box-shadow: 0 8px 22px rgba(245, 158, 11, 0.55), 0 0 0 6px rgba(251, 191, 36, 0.32);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), 0 0 0 5px rgba(245, 235, 224, 0.28);
     }
 
     #detail-card {
@@ -147,11 +147,11 @@
       bottom: 18px;
       z-index: 30;
       display: none;
-      background: linear-gradient(180deg, rgba(28, 22, 17, 0.95), rgba(17, 14, 12, 0.97));
+      background: linear-gradient(180deg, rgba(30, 23, 18, 0.95), rgba(18, 14, 11, 0.97));
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      border-top: 3px solid #f59e0b;
+      border: 1px solid rgba(214, 188, 155, 0.4);
+      border-top: 3px solid #c8a27a;
       color: #f5f5f4;
       padding: 16px 44px 16px 18px;
       border-radius: 18px;
@@ -174,7 +174,7 @@
       font-size: 16px;
       font-weight: 700;
       letter-spacing: 0.01em;
-      color: #fbbf24;
+      color: #e6ccb2;
       margin-bottom: 6px;
     }
 
@@ -193,7 +193,7 @@
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.1);
       border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #fde68a;
+      color: #f5ebe0;
       font-size: 15px;
       line-height: 1;
       display: flex;
@@ -221,6 +221,10 @@
     <button id="hs-btn-2" class="hotspot-btn" data-slot="2">2</button>
     <button id="hs-btn-3" class="hotspot-btn" data-slot="3">3</button>
     <button id="hs-btn-4" class="hotspot-btn" data-slot="4">4</button>
+    <button id="hs-btn-5" class="hotspot-btn" data-slot="5">5</button>
+    <button id="hs-btn-6" class="hotspot-btn" data-slot="6">6</button>
+    <button id="hs-btn-7" class="hotspot-btn" data-slot="7">7</button>
+    <button id="hs-btn-8" class="hotspot-btn" data-slot="8">8</button>
   </div>
 
   <div id="detail-card">
@@ -232,14 +236,13 @@
   <a-scene
     mindar-image="imageTargetSrc: ./targets.mind; autoStart: true; uiScanning: no; uiLoading: no; uiError: yes; filterMinCF: 0.0001; filterBeta: 0.001; missTolerance: 15; warmupTolerance: 6;"
     color-space="sRGB"
-    renderer="colorManagement: true; toneMappingExposure: 1.2"
+    renderer="colorManagement: true; toneMappingExposure: 1.0"
     vr-mode-ui="enabled: false"
     device-orientation-permission-ui="enabled: false">
 
-    <a-light type="ambient" intensity="1.9" color="#fffbeb"></a-light>
-    <a-light type="directional" position="1.2 2.4 2.2" intensity="1.9" color="#fffbeb"></a-light>
-    <a-light type="directional" position="-1.5 -1.2 1.8" intensity="0.85" color="#fde68a"></a-light>
-    <a-light type="point" position="0 2.2 1.5" intensity="0.8" color="#fde68a"></a-light>
+    <a-light type="ambient" intensity="1.45" color="#fff8f0"></a-light>
+    <a-light type="directional" position="1.2 2.4 2.2" intensity="1.4" color="#fffaf5"></a-light>
+    <a-light type="directional" position="-1.5 -1.2 1.8" intensity="0.65" color="#f5ebe0"></a-light>
 
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
@@ -255,10 +258,14 @@
             rotation="0 0 0"
             scale="0.004 0.004 0.004">
 
-            <a-entity id="pt-1" position="-0.06897880457237182 222.69678346690904 -134.5186933355959"></a-entity>
-            <a-entity id="pt-2" position="13.172983559181565 43.11409285697911 -136.91050720214847"></a-entity>
-            <a-entity id="pt-3" position="0.8404614788014655 122.84028044740052 -139.1176676788856"></a-entity>
-            <a-entity id="pt-4" position="1.42340992933822 97.08867557948547 -137.8105068206787"></a-entity>
+            <a-entity id="pt-1" position="-1.2262686339533957 8.183889482141808 -140.16050720214838"></a-entity>
+            <a-entity id="pt-2" position="-3.3593807031482896 75.34052331444414 -139.51050758361816"></a-entity>
+            <a-entity id="pt-3" position="-23.495421732347985 38.94138675284782 -136.91050720214844"></a-entity>
+            <a-entity id="pt-4" position="-1.363200427418441 217.06652953379734 -134.87036274283045"></a-entity>
+            <a-entity id="pt-5" position="-0.5427744223156026 186.94400290000686 -137.41050720214844"></a-entity>
+            <a-entity id="pt-6" position="15.092867990163839 197.17150298812683 -132.76500950487576"></a-entity>
+            <a-entity id="pt-7" position="-1.405990509869767 166.58768284737965 -135.06050729751587"></a-entity>
+            <a-entity id="pt-8" position="-40.06293106718448 35.344455687700076 -137.16050720214844"></a-entity>
 
           </a-gltf-model>
         </a-entity>
@@ -269,20 +276,36 @@
   <script>
     const HOTSPOT_INFO = {
       1: {
-        title: 'Đầu đàn và trục lên dây',
-        desc: 'Phần đầu đàn nguyệt thường uốn cong nhẹ hoặc chạm khắc tinh tế, gắn các chốt/trục vặn để căng chỉnh độ cao độ của dây đàn trước và trong khi biểu diễn.'
+        title: 'Ngựa đàn hay Yếm đàn',
+        desc: 'Gắn trên mặt đàn để mắc dây, là điểm tựa quan trọng giúp tạo âm thanh chuẩn xác.'
       },
       2: {
-        title: 'Thùng đàn tròn (bầu đàn)',
-        desc: 'Bầu đàn có dáng tròn như vầng trăng — nét đặc trưng làm nên tên gọi đàn nguyệt — giúp cộng hưởng âm thanh vang xa, trong trẻo và ấm áp.'
+        title: 'Bầu vang',
+        desc: 'Thùng đàn kín hoàn toàn, không có lỗ thoát âm; mặt và đáy để mộc, làm từ gỗ nhẹ, xốp.'
       },
       3: {
-        title: 'Cần đàn và phím đàn',
-        desc: 'Cần đàn dài với hệ thống phím cao (thường lắp phím tre hoặc gỗ theo cung bậc ngũ cung), hỗ trợ kỹ thuật nhấn, luyến và rung dây đặc trưng của nhạc cổ truyền.'
+        title: 'Phím đàn',
+        desc: 'Làm từ tre hoặc gỗ cứng; thường gia cố thêm kim loại để bền và hạn chế mài mòn.'
       },
       4: {
-        title: 'Mặt đàn và dây đàn',
-        desc: 'Mặt đàn làm từ gỗ mỏng có độ đàn hồi tốt để khuếch đại rung động của dây đàn; đàn nguyệt truyền thống thường mắc hai dây tơ hoặc dây nylon/kim loại.'
+        title: 'Giá đàn hay Lá đề',
+        desc: 'Đầu đàn dáng lá đề, có 4 lỗ và 2 trục để lên dây.'
+      },
+      5: {
+        title: 'Con cóc',
+        desc: 'Nằm ngay dưới giá đàn, căng cao dây đàn để giữ khoảng trống với phím đàn.'
+      },
+      6: {
+        title: 'Trục lên dây',
+        desc: 'Dây đàn cột xoắn vào trục để chỉnh độ căng; làm từ gỗ cứng và gắn chặt để không tuột.'
+      },
+      7: {
+        title: 'Cần đàn',
+        desc: 'Dài, thon, làm từ gỗ cứng cùng loại với thành đàn.'
+      },
+      8: {
+        title: 'Thành đàn',
+        desc: 'Hay hông đàn, chế tác từ gỗ cứng, có thể để trơn hoặc khảm trai.'
       }
     };
 
@@ -298,7 +321,7 @@
     const detailDesc = document.querySelector('#detail-desc');
     const detailClose = document.querySelector('#detail-close');
 
-    const slots = [1, 2, 3, 4].map((slot) => ({
+    const slots = [1, 2, 3, 4, 5, 6, 7, 8].map((slot) => ({
       slot,
       ptEl: document.querySelector(`#pt-${slot}`),
       btnEl: document.querySelector(`#hs-btn-${slot}`)
@@ -349,19 +372,18 @@
       return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
     }
 
-    function boostModelBrightness(meshRoot) {
+    function refineWoodMaterials(meshRoot) {
       if (!meshRoot) return;
-      const warmLift = new THREE.Color('#241607');
       meshRoot.traverse((node) => {
         if (node.isMesh && node.material) {
           const mats = Array.isArray(node.material) ? node.material : [node.material];
           mats.forEach((mat) => {
             if ('envMapIntensity' in mat) {
-              mat.envMapIntensity = 1.3;
+              mat.envMapIntensity = 1.0;
             }
             if (mat.emissive) {
-              mat.emissive.add(warmLift);
-              mat.emissiveIntensity = Math.max(mat.emissiveIntensity || 0, 0.18);
+              mat.emissive.set('#000000');
+              mat.emissiveIntensity = 0;
             }
             mat.needsUpdate = true;
           });
@@ -407,7 +429,7 @@
 
     modelEl.addEventListener('model-loaded', (e) => {
       modelLoaded = true;
-      boostModelBrightness(e.detail && e.detail.model ? e.detail.model : modelEl.getObject3D('mesh'));
+      refineWoodMaterials(e.detail && e.detail.model ? e.detail.model : modelEl.getObject3D('mesh'));
       refreshStatus();
     });
 
