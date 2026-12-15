@@ -249,7 +249,7 @@
     <a-entity id="marker-target" mindar-image-target="targetIndex: 0">
       <!-- Lớp búng ra từ mặt hình ảnh mốc -->
       <a-entity id="emerge-rig" position="0 0 0.01" scale="0.01 0.01 0.01" visible="false">
-        <!-- Lớp xoay 360 độ & zoom theo người dùng; giữ hướng mặc định khi mới búng ra -->
+        <!-- Lớp xoay 360 độ & zoom theo người dùng; khi mới hiện mặt đàn quay về hướng người xem -->
         <a-entity id="spin-rig" rotation="0 0 0" scale="1 1 1">
           <a-gltf-model
             id="drum-3d"
@@ -336,13 +336,25 @@
     const BASE_EMERGE_SCALE = 1.25;
     const TARGET_Z = 0.28;
 
-    // Xoay tự do 360 độ bằng quaternion (không bị đảo trục Euler)
+    // Hướng mặc định ban đầu: mặt đàn quay thẳng về phía người xem
+    const INITIAL_ROT_X = 0;
+    const INITIAL_ROT_Y = 0;
+    const initialQuat = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(
+        THREE.MathUtils.degToRad(INITIAL_ROT_X),
+        THREE.MathUtils.degToRad(INITIAL_ROT_Y),
+        0,
+        'YXZ'
+      )
+    );
+
+    // Xoay tự do 360 độ bằng quaternion (chỉ đổi khi người dùng kéo)
     let isDragging = false;
     let hasUserInteracted = false;
     let lastX = 0;
     let lastY = 0;
-    const targetQuat = new THREE.Quaternion();
-    const currentQuat = new THREE.Quaternion();
+    const targetQuat = new THREE.Quaternion().copy(initialQuat);
+    const currentQuat = new THREE.Quaternion().copy(initialQuat);
     const deltaQuat = new THREE.Quaternion();
     const rotAxisY = new THREE.Vector3(0, 1, 0);
     const rotAxisX = new THREE.Vector3(1, 0, 0);
@@ -409,8 +421,8 @@
       hasSmoothedPose = false;
       hasUserInteracted = false;
 
-      targetQuat.identity();
-      currentQuat.identity();
+      targetQuat.copy(initialQuat);
+      currentQuat.copy(initialQuat);
 
       targetZoom = 1.0;
       currentZoom = 1.0;
@@ -419,7 +431,7 @@
       emergeRig.object3D.position.set(0, 0, 0.01);
       emergeRig.object3D.quaternion.identity();
       emergeRig.object3D.scale.set(0.01, 0.01, 0.01);
-      spinRig.object3D.quaternion.identity();
+      spinRig.object3D.quaternion.copy(initialQuat);
       spinRig.object3D.scale.set(1, 1, 1);
     }
 
@@ -628,9 +640,9 @@
           emergeObj.scale.set(sVal, sVal, sVal);
         }
 
-        // Giữ nguyên hướng mặc định cho tới khi người dùng tự xoay/zoom
+        // Giữ nguyên mặt đàn quay về hướng người xem cho tới khi người dùng tự xoay/zoom
         if (!hasUserInteracted) {
-          currentQuat.identity();
+          currentQuat.copy(initialQuat);
           currentZoom = 1.0;
         } else {
           const rotLerp = 1 - Math.exp(-22 * dt);
