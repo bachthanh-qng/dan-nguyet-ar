@@ -222,9 +222,6 @@
     <button id="hs-btn-3" class="hotspot-btn" data-slot="3">3</button>
     <button id="hs-btn-4" class="hotspot-btn" data-slot="4">4</button>
     <button id="hs-btn-5" class="hotspot-btn" data-slot="5">5</button>
-    <button id="hs-btn-6" class="hotspot-btn" data-slot="6">6</button>
-    <button id="hs-btn-7" class="hotspot-btn" data-slot="7">7</button>
-    <button id="hs-btn-8" class="hotspot-btn" data-slot="8">8</button>
   </div>
 
   <div id="detail-card">
@@ -258,14 +255,11 @@
             rotation="0 0 0"
             scale="0.004 0.004 0.004">
 
-            <a-entity id="pt-1" position="-1.2262686339533957 8.183889482141808 -140.16050720214838"></a-entity>
-            <a-entity id="pt-2" position="-3.3593807031482896 75.34052331444414 -139.51050758361816"></a-entity>
-            <a-entity id="pt-3" position="-23.495421732347985 38.94138675284782 -136.91050720214844"></a-entity>
-            <a-entity id="pt-4" position="-1.363200427418441 217.06652953379734 -134.87036274283045"></a-entity>
-            <a-entity id="pt-5" position="-0.5427744223156026 186.94400290000686 -137.41050720214844"></a-entity>
-            <a-entity id="pt-6" position="15.092867990163839 197.17150298812683 -132.76500950487576"></a-entity>
-            <a-entity id="pt-7" position="-1.405990509869767 166.58768284737965 -135.06050729751587"></a-entity>
-            <a-entity id="pt-8" position="-40.06293106718448 35.344455687700076 -137.16050720214844"></a-entity>
+            <a-entity id="pt-1" position="-40.04277248468398 46.29090167605932 -137.16050720214844"></a-entity>
+            <a-entity id="pt-2" position="-16.79419611296602 38.322946933474185 -136.9105072021485"></a-entity>
+            <a-entity id="pt-3" position="1.0932497726560086 155.13495044448499 -135.0605072975159"></a-entity>
+            <a-entity id="pt-4" position="3.3606536643999334 74.875 -139.21938241329931"></a-entity>
+            <a-entity id="pt-5" position="-0.035368896418120244 219.50187866985533 -134.7331529992477"></a-entity>
 
           </a-gltf-model>
         </a-entity>
@@ -276,36 +270,24 @@
   <script>
     const HOTSPOT_INFO = {
       1: {
-        title: 'Ngựa đàn hay Yếm đàn',
-        desc: 'Gắn trên mặt đàn để mắc dây, là điểm tựa quan trọng giúp tạo âm thanh chuẩn xác.'
+        title: 'Bầu vang',
+        desc: 'Tròn dẹt, thường không có lỗ thoát âm; mặt gỗ nhẹ giúp rung âm tốt.'
       },
       2: {
-        title: 'Bầu vang',
-        desc: 'Thùng đàn kín hoàn toàn, không có lỗ thoát âm; mặt và đáy để mộc, làm từ gỗ nhẹ, xốp.'
+        title: 'Thành đàn',
+        desc: 'Hông gỗ cứng giữ phom, để trơn hoặc khảm trai trang trí.'
       },
       3: {
-        title: 'Phím đàn',
-        desc: 'Làm từ tre hoặc gỗ cứng; thường gia cố thêm kim loại để bền và hạn chế mài mòn.'
+        title: 'Cần đàn',
+        desc: 'Thân dài, thẳng bằng gỗ cứng, chịu lực căng dây và gắn hệ phím.'
       },
       4: {
-        title: 'Giá đàn hay Lá đề',
-        desc: 'Đầu đàn dáng lá đề, có 4 lỗ và 2 trục để lên dây.'
+        title: 'Phím đàn',
+        desc: 'Gắn trên cần (thường cao, thưa để dễ luyến/nhấn), làm từ gỗ cứng, tre hoặc vật liệu bền chống mài mòn.'
       },
       5: {
-        title: 'Con cóc',
-        desc: 'Nằm ngay dưới giá đàn, căng cao dây đàn để giữ khoảng trống với phím đàn.'
-      },
-      6: {
-        title: 'Trục lên dây',
-        desc: 'Dây đàn cột xoắn vào trục để chỉnh độ căng; làm từ gỗ cứng và gắn chặt để không tuột.'
-      },
-      7: {
-        title: 'Cần đàn',
-        desc: 'Dài, thon, làm từ gỗ cứng cùng loại với thành đàn.'
-      },
-      8: {
-        title: 'Thành đàn',
-        desc: 'Hay hông đàn, chế tác từ gỗ cứng, có thể để trơn hoặc khảm trai.'
+        title: 'Đầu đàn & trục lên dây',
+        desc: 'Tạo dáng trang trí (có thể có nét lá đề), gắn chốt/trục gỗ cứng để quấn và chỉnh độ căng dây.'
       }
     };
 
@@ -321,7 +303,7 @@
     const detailDesc = document.querySelector('#detail-desc');
     const detailClose = document.querySelector('#detail-close');
 
-    const slots = [1, 2, 3, 4, 5, 6, 7, 8].map((slot) => ({
+    const slots = [1, 2, 3, 4, 5].map((slot) => ({
       slot,
       ptEl: document.querySelector(`#pt-${slot}`),
       btnEl: document.querySelector(`#hs-btn-${slot}`)
@@ -336,7 +318,7 @@
     const BASE_EMERGE_SCALE = 1.25;
     const TARGET_Z = 0.28;
 
-    // Hướng mặc định ban đầu: mặt đàn quay thẳng về phía người xem
+    // Hướng mặc định ban đầu: mặt đàn quay về hướng người xem
     const INITIAL_ROT_X = 0;
     const INITIAL_ROT_Y = 0;
     const initialQuat = new THREE.Quaternion().setFromEuler(
