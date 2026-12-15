@@ -249,7 +249,7 @@
     <a-entity id="marker-target" mindar-image-target="targetIndex: 0">
       <!-- Lớp búng ra từ mặt hình ảnh mốc -->
       <a-entity id="emerge-rig" position="0 0 0.01" scale="0.01 0.01 0.01" visible="false">
-        <!-- Lớp xoay & zoom theo người dùng; giữ hướng mặc định khi mới búng ra -->
+        <!-- Lớp xoay 360 độ & zoom theo người dùng; giữ hướng mặc định khi mới búng ra -->
         <a-entity id="spin-rig" rotation="0 0 0" scale="1 1 1">
           <a-gltf-model
             id="drum-3d"
@@ -340,7 +340,7 @@
     const DEFAULT_ROT_X = 0;
     const DEFAULT_ROT_Y = 0;
 
-    // Xoay 1 ngón tay (chỉ đổi khi người dùng kéo)
+    // Xoay tự do 360 độ 1 ngón tay (chỉ đổi khi người dùng kéo)
     let isDragging = false;
     let hasUserInteracted = false;
     let lastX = 0;
@@ -391,6 +391,15 @@
       });
     }
 
+    function applySpinRotation(degX, degY) {
+      const spinObj = spinRig && spinRig.object3D;
+      if (!spinObj) return;
+      spinObj.rotation.order = 'YXZ';
+      spinObj.rotation.y = THREE.MathUtils.degToRad(degY);
+      spinObj.rotation.x = THREE.MathUtils.degToRad(degX);
+      spinObj.rotation.z = 0;
+    }
+
     function refreshStatus() {
       if (!markerVisible) {
         statusBadge.textContent = 'Đang tìm ảnh mốc...';
@@ -400,7 +409,7 @@
         if (!modelLoaded) {
           statusBadge.textContent = 'Đã nhận nền — đang tải 3D...';
         } else {
-          statusBadge.textContent = 'Kéo 1 ngón để xoay • Chụm 2 ngón để zoom';
+          statusBadge.textContent = 'Kéo 1 ngón xoay 360° • Chụm 2 ngón zoom';
         }
       }
     }
@@ -423,8 +432,8 @@
       emergeRig.object3D.position.set(0, 0, 0.01);
       emergeRig.object3D.quaternion.identity();
       emergeRig.object3D.scale.set(0.01, 0.01, 0.01);
-      spinRig.setAttribute('rotation', `${DEFAULT_ROT_X} ${DEFAULT_ROT_Y} 0`);
-      spinRig.setAttribute('scale', '1 1 1');
+      applySpinRotation(DEFAULT_ROT_X, DEFAULT_ROT_Y);
+      spinRig.object3D.scale.set(1, 1, 1);
     }
 
     modelEl.addEventListener('model-loaded', (e) => {
@@ -466,6 +475,11 @@
       return Math.hypot(dx, dy);
     }
 
+    function onDragDelta(dx, dy) {
+      targetRotY += dx * 0.55;
+      targetRotX += dy * 0.55;
+    }
+
     window.addEventListener('touchstart', (e) => {
       if (!markerVisible) return;
       if (e.target.closest('.hotspot-btn') || e.target.closest('#detail-card')) return;
@@ -500,9 +514,7 @@
         const dy = y - lastY;
         lastX = x;
         lastY = y;
-
-        targetRotY += dx * 0.5;
-        targetRotX = Math.max(-70, Math.min(70, targetRotX + dy * 0.4));
+        onDragDelta(dx, dy);
       }
     }, { passive: true });
 
@@ -535,8 +547,7 @@
       const dy = e.clientY - lastY;
       lastX = e.clientX;
       lastY = e.clientY;
-      targetRotY += dx * 0.5;
-      targetRotX = Math.max(-70, Math.min(70, targetRotX + dy * 0.4));
+      onDragDelta(dx, dy);
     });
 
     window.addEventListener('mouseup', () => {
@@ -621,14 +632,14 @@
           currentRotY = DEFAULT_ROT_Y;
           currentZoom = 1.0;
         } else {
-          const rotLerp = 1 - Math.exp(-15 * dt);
+          const rotLerp = 1 - Math.exp(-18 * dt);
           currentRotX += (targetRotX - currentRotX) * rotLerp;
           currentRotY += (targetRotY - currentRotY) * rotLerp;
           currentZoom += (targetZoom - currentZoom) * rotLerp;
         }
 
-        spinRig.setAttribute('rotation', `${currentRotX.toFixed(2)} ${currentRotY.toFixed(2)} 0`);
-        spinRig.setAttribute('scale', `${currentZoom.toFixed(3)} ${currentZoom.toFixed(3)} ${currentZoom.toFixed(3)}`);
+        applySpinRotation(currentRotX, currentRotY);
+        spinRig.object3D.scale.set(currentZoom, currentZoom, currentZoom);
       }
 
       const cam = sceneEl && sceneEl.camera;
