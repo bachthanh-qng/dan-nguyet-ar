@@ -336,19 +336,17 @@
     const BASE_EMERGE_SCALE = 1.25;
     const TARGET_Z = 0.28;
 
-    // Hướng mặc định ban đầu: giữ nguyên cho tới khi người dùng tự xoay/zoom
-    const DEFAULT_ROT_X = 0;
-    const DEFAULT_ROT_Y = 0;
-
-    // Xoay tự do 360 độ 1 ngón tay (chỉ đổi khi người dùng kéo)
+    // Xoay tự do 360 độ bằng quaternion (không bị đảo trục Euler)
     let isDragging = false;
     let hasUserInteracted = false;
     let lastX = 0;
     let lastY = 0;
-    let targetRotX = DEFAULT_ROT_X;
-    let targetRotY = DEFAULT_ROT_Y;
-    let currentRotX = DEFAULT_ROT_X;
-    let currentRotY = DEFAULT_ROT_Y;
+    const targetQuat = new THREE.Quaternion();
+    const currentQuat = new THREE.Quaternion();
+    const deltaQuat = new THREE.Quaternion();
+    const rotAxisY = new THREE.Vector3(0, 1, 0);
+    const rotAxisX = new THREE.Vector3(1, 0, 0);
+    const invParentQuat = new THREE.Quaternion();
 
     // Zoom 2 ngón tay (pinch)
     let isPinching = false;
@@ -391,15 +389,6 @@
       });
     }
 
-    function applySpinRotation(degX, degY) {
-      const spinObj = spinRig && spinRig.object3D;
-      if (!spinObj) return;
-      spinObj.rotation.order = 'YXZ';
-      spinObj.rotation.y = THREE.MathUtils.degToRad(degY);
-      spinObj.rotation.x = THREE.MathUtils.degToRad(degX);
-      spinObj.rotation.z = 0;
-    }
-
     function refreshStatus() {
       if (!markerVisible) {
         statusBadge.textContent = 'Đang tìm ảnh mốc...';
@@ -420,10 +409,8 @@
       hasSmoothedPose = false;
       hasUserInteracted = false;
 
-      targetRotX = DEFAULT_ROT_X;
-      targetRotY = DEFAULT_ROT_Y;
-      currentRotX = DEFAULT_ROT_X;
-      currentRotY = DEFAULT_ROT_Y;
+      targetQuat.identity();
+      currentQuat.identity();
 
       targetZoom = 1.0;
       currentZoom = 1.0;
@@ -432,7 +419,7 @@
       emergeRig.object3D.position.set(0, 0, 0.01);
       emergeRig.object3D.quaternion.identity();
       emergeRig.object3D.scale.set(0.01, 0.01, 0.01);
-      applySpinRotation(DEFAULT_ROT_X, DEFAULT_ROT_Y);
+      spinRig.object3D.quaternion.identity();
       spinRig.object3D.scale.set(1, 1, 1);
     }
 
@@ -475,9 +462,24 @@
       return Math.hypot(dx, dy);
     }
 
-    function onDragDelta(dx, dy) {
-      targetRotY += dx * 0.55;
-      targetRotX += dy * 0.55;
+    const qYaw = new THREE.Quaternion();
+    const qPitch = new THREE.Quaternion();
+
+    function applyDragQuaternion(dx, dy) {
+      const yawAngle = dx * 0.0125;
+      const pitchAngle = dy * 0.0125;
+
+      qYaw.setFromAxisAngle(rotAxisY, yawAngle);
+      qPitch.setFromAxisAngle(rotAxisX, pitchAngle);
+
+      // Xoay theo trục màn hình rồi quy đổi sang hệ tọa độ cục bộ của spinRig
+      deltaQuat.multiplyQuaternions(qPitch, qYaw);
+      if (spinRig && spinRig.object3D && spinRig.object3D.parent) {
+        spinRig.object3D.parent.getWorldQuaternion(invParentQuat).invert();
+        deltaQuat.premultiply(invParentQuat).multiply(spinRig.object3D.parent.getWorldQuaternion(new THREE.Quaternion()));
+      }
+
+      targetQuat.premultiply(deltaQuat).normalize();
     }
 
     window.addEventListener('touchstart', (e) => {
@@ -514,7 +516,7 @@
         const dy = y - lastY;
         lastX = x;
         lastY = y;
-        onDragDelta(dx, dy);
+        applyDragQuaternion(dx, dy);
       }
     }, { passive: true });
 
@@ -547,7 +549,7 @@
       const dy = e.clientY - lastY;
       lastX = e.clientX;
       lastY = e.clientY;
-      onDragDelta(dx, dy);
+      applyDragQuaternion(dx, dy);
     });
 
     window.addEventListener('mouseup', () => {
@@ -628,17 +630,15 @@
 
         // Giữ nguyên hướng mặc định cho tới khi người dùng tự xoay/zoom
         if (!hasUserInteracted) {
-          currentRotX = DEFAULT_ROT_X;
-          currentRotY = DEFAULT_ROT_Y;
+          currentQuat.identity();
           currentZoom = 1.0;
         } else {
-          const rotLerp = 1 - Math.exp(-18 * dt);
-          currentRotX += (targetRotX - currentRotX) * rotLerp;
-          currentRotY += (targetRotY - currentRotY) * rotLerp;
+          const rotLerp = 1 - Math.exp(-22 * dt);
+          currentQuat.slerp(targetQuat, rotLerp);
           currentZoom += (targetZoom - currentZoom) * rotLerp;
         }
 
-        applySpinRotation(currentRotX, currentRotY);
+        spinRig.object3D.quaternion.copy(currentQuat);
         spinRig.object3D.scale.set(currentZoom, currentZoom, currentZoom);
       }
 
