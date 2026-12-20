@@ -283,7 +283,7 @@
       flex-shrink: 0;
     }
 
-    /* Chỉ báo nhỏ khi đang phát tiếng đàn nguyệt */
+    /* Nút nghe tiếng đàn nguyệt */
     #sound-toast {
       position: fixed;
       left: 14px;
@@ -292,12 +292,12 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 8px 13px;
+      padding: 8px 14px;
       border-radius: 999px;
-      background: rgba(24, 18, 14, 0.84);
+      background: rgba(24, 18, 14, 0.86);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(214, 188, 155, 0.42);
+      border: 1px solid rgba(214, 188, 155, 0.45);
       color: #f5ebe0;
       font-size: 12.5px;
       font-weight: 600;
@@ -308,7 +308,7 @@
 
     #sound-toast.playing {
       border-color: #e6ccb2;
-      background: linear-gradient(145deg, rgba(124, 74, 45, 0.95), rgba(74, 43, 24, 0.96));
+      background: linear-gradient(145deg, rgba(124, 74, 45, 0.96), rgba(74, 43, 24, 0.98));
       transform: scale(1.04);
     }
 
@@ -451,7 +451,7 @@
 
   <button id="sound-toast" type="button" aria-label="Phát âm thanh đàn nguyệt">
     <span id="sound-icon">♪</span>
-    <span id="sound-label">Chạm dây để nghe (kim.mp3)</span>
+    <span id="sound-label">Chạm dây để nghe</span>
   </button>
 
   <div id="scan-reticle" aria-hidden="true">
@@ -550,40 +550,65 @@
     const detailDesc = document.querySelector('#detail-desc');
     const detailClose = document.querySelector('#detail-close');
 
-    // Âm thanh đàn nguyệt (./kim.mp3)
-    const kimAudio = new Audio('./kim.mp3');
+    // Âm thanh đàn nguyệt (kim.mp3) với fallback đường dẫn
+    const AUDIO_CANDIDATES = ['./kim.mp3', 'kim.mp3', './assets/kim.mp3'];
+    let audioIndex = 0;
+    const kimAudio = new Audio(AUDIO_CANDIDATES[0]);
     kimAudio.preload = 'auto';
+
     const soundToast = document.querySelector('#sound-toast');
     const soundLabel = document.querySelector('#sound-label');
     let soundToastTimer = null;
 
-    function playKimSound() {
-      kimAudio.pause();
+    function tryPlayAudioSrc(src) {
+      kimAudio.src = src;
+      kimAudio.load();
       kimAudio.currentTime = 0;
-      const playPromise = kimAudio.play();
+      const p = kimAudio.play();
+      if (p && typeof p.then === 'function') {
+        return p.then(() => true).catch(() => false);
+      }
+      return Promise.resolve(true);
+    }
 
+    async function playKimSound() {
+      kimAudio.pause();
       soundToast.classList.add('playing');
       soundLabel.textContent = 'Đang phát tiếng đàn nguyệt...';
       clearTimeout(soundToastTimer);
 
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch((err) => {
-          console.warn('Không phát được ./kim.mp3:', err);
-          soundLabel.textContent = 'Không tìm thấy kim.mp3';
-          soundToast.classList.remove('playing');
-        });
+      const order = [
+        AUDIO_CANDIDATES[audioIndex],
+        ...AUDIO_CANDIDATES.filter((_, idx) => idx !== audioIndex)
+      ];
+
+      let played = false;
+      for (let i = 0; i < order.length; i++) {
+        const candidate = order[i];
+        const ok = await tryPlayAudioSrc(candidate);
+        if (ok) {
+          audioIndex = AUDIO_CANDIDATES.indexOf(candidate);
+          played = true;
+          break;
+        }
+      }
+
+      if (!played) {
+        soundToast.classList.remove('playing');
+        soundLabel.textContent = 'Không phát được âm thanh';
+        return;
       }
 
       soundToastTimer = setTimeout(() => {
         soundToast.classList.remove('playing');
-        soundLabel.textContent = 'Chạm dây để nghe (kim.mp3)';
-      }, 2200);
+        soundLabel.textContent = 'Chạm dây để nghe';
+      }, 2400);
     }
 
     kimAudio.addEventListener('ended', () => {
       clearTimeout(soundToastTimer);
       soundToast.classList.remove('playing');
-      soundLabel.textContent = 'Chạm dây để nghe (kim.mp3)';
+      soundLabel.textContent = 'Chạm dây để nghe';
     });
 
     soundToast.addEventListener('click', (e) => {
@@ -591,9 +616,11 @@
       playKimSound();
     });
 
-    // Raycaster để phát hiện chạm đúng vào mô hình / dây đàn nguyệt
+    // Raycaster + bounding-box hit-test để chạm vào đàn nguyệt dễ trúng hơn
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
+    const hitBox = new THREE.Box3();
+    const hitPoint = new THREE.Vector3();
 
     function hitTestModel(clientX, clientY) {
       const cam = sceneEl && sceneEl.camera;
@@ -605,9 +632,17 @@
       raycaster.setFromCamera(pointerNdc, cam);
 
       const hits = raycaster.intersectObject(meshRoot, true);
-      if (!hits || hits.length === 0) return false;
+      if (hits && hits.some((h) => h.object && h.object.visible)) {
+        return true;
+      }
 
-      return hits.some((h) => h.object && h.object.visible);
+      meshRoot.updateMatrixWorld(true);
+      hitBox.setFromObject(meshRoot);
+      if (!hitBox.isEmpty()) {
+        hitBox.expandByScalar(0.08);
+        return raycaster.ray.intersectBox(hitBox, hitPoint) !== null;
+      }
+      return false;
     }
 
     // Điều khiển màn hình hướng dẫn
@@ -655,7 +690,7 @@
       )
     );
 
-    // Xoay tự do 360 độ bằng quaternion (chỉ đổi khi người dùng kéo)
+    // Xoay tự do 360 độ bằng quaternion (nhạy và mượt hơn)
     let isDragging = false;
     let hasUserInteracted = false;
     let lastX = 0;
@@ -787,8 +822,8 @@
     }
 
     function applyDragQuaternion(dx, dy) {
-      const yawAngle = dx * 0.014;
-      const pitchAngle = dy * 0.014;
+      const yawAngle = dx * 0.022;
+      const pitchAngle = dy * 0.022;
 
       qYaw.setFromAxisAngle(rotAxisY, yawAngle);
       qPitch.setFromAxisAngle(rotAxisX, pitchAngle);
@@ -843,7 +878,7 @@
         const dx = x - lastX;
         const dy = y - lastY;
         gestureMoved += Math.hypot(dx, dy);
-        if (gestureMoved > 6) {
+        if (gestureMoved > 8) {
           hasUserInteracted = true;
         }
         lastX = x;
@@ -857,7 +892,7 @@
         isPinching = false;
       }
       if (e.touches.length === 0) {
-        if (isDragging && gestureMoved <= 6 && !isGuideOpen) {
+        if (isDragging && gestureMoved <= 12 && !isGuideOpen) {
           if (hitTestModel(gestureStartX, gestureStartY)) {
             playKimSound();
           }
@@ -894,7 +929,7 @@
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       gestureMoved += Math.hypot(dx, dy);
-      if (gestureMoved > 6) {
+      if (gestureMoved > 8) {
         hasUserInteracted = true;
       }
       lastX = e.clientX;
@@ -903,7 +938,7 @@
     }, true);
 
     document.addEventListener('mouseup', (e) => {
-      if (isDragging && gestureMoved <= 6 && !isGuideOpen) {
+      if (isDragging && gestureMoved <= 12 && !isGuideOpen) {
         if (!isUiControl(e.target) && hitTestModel(e.clientX, e.clientY)) {
           playKimSound();
         }
@@ -950,7 +985,6 @@
         let zPos = TARGET_Z;
         let sVal = BASE_EMERGE_SCALE;
 
-        // Hiệu ứng búng ra từ mặt hình ảnh mốc
         if (isEmerging) {
           emergeProgress = Math.min(1, emergeProgress + dt * 1.45);
           const eased = easeOutBack(emergeProgress);
@@ -961,7 +995,6 @@
           }
         }
 
-        // Làm mượt pose của targetObj bằng cách nội suy trên emergeObj (không đè lên targetObj)
         if (targetObj && emergeObj) {
           localDesiredPos.set(0, 0, zPos);
 
@@ -976,19 +1009,17 @@
             smoothQuat.slerp(targetObj.quaternion, rotAlpha);
           }
 
-          // Quy đổi smoothPos & smoothQuat về hệ tọa độ cục bộ của targetObj
           invTargetQuat.copy(targetObj.quaternion).invert();
           emergeObj.quaternion.copy(invTargetQuat).multiply(smoothQuat);
           emergeObj.position.copy(smoothPos).sub(targetObj.position).applyQuaternion(invTargetQuat).add(localDesiredPos);
           emergeObj.scale.set(sVal, sVal, sVal);
         }
 
-        // Giữ nguyên mặt đàn quay về hướng người xem cho tới khi người dùng tự xoay/zoom
         if (!hasUserInteracted) {
           currentQuat.copy(initialQuat);
           currentZoom = 1.0;
         } else {
-          const rotLerp = 1 - Math.exp(-22 * dt);
+          const rotLerp = 1 - Math.exp(-32 * dt);
           currentQuat.slerp(targetQuat, rotLerp);
           currentZoom += (targetZoom - currentZoom) * rotLerp;
         }
