@@ -491,9 +491,7 @@
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
     <a-entity id="marker-target" mindar-image-target="targetIndex: 0">
-      <!-- Lớp búng ra từ mặt hình ảnh mốc -->
       <a-entity id="emerge-rig" position="0 0 0.01" scale="0.01 0.01 0.01" visible="false">
-        <!-- Lớp xoay 360 độ & zoom theo người dùng; khi mới hiện mặt đàn quay về hướng người xem -->
         <a-entity id="spin-rig" rotation="0 0 0" scale="1 1 1">
           <a-gltf-model
             id="drum-3d"
@@ -550,7 +548,7 @@
     const detailDesc = document.querySelector('#detail-desc');
     const detailClose = document.querySelector('#detail-close');
 
-    // Âm thanh đàn nguyệt (kim.mp3) với fallback đường dẫn
+    // Âm thanh đàn nguyệt (kim.mp3) - chỉ đổi src khi lỗi/fallback, không load lại mỗi lần bấm
     const AUDIO_CANDIDATES = ['./kim.mp3', 'kim.mp3', './assets/kim.mp3'];
     let audioIndex = 0;
     const kimAudio = new Audio(AUDIO_CANDIDATES[0]);
@@ -559,56 +557,66 @@
     const soundToast = document.querySelector('#sound-toast');
     const soundLabel = document.querySelector('#sound-label');
     let soundToastTimer = null;
+    let isAudioPlaying = false;
 
-    function tryPlayAudioSrc(src) {
-      kimAudio.src = src;
-      kimAudio.load();
-      kimAudio.currentTime = 0;
-      const p = kimAudio.play();
-      if (p && typeof p.then === 'function') {
-        return p.then(() => true).catch(() => false);
-      }
-      return Promise.resolve(true);
-    }
-
-    async function playKimSound() {
-      kimAudio.pause();
+    function setPlayingUi() {
+      isAudioPlaying = true;
       soundToast.classList.add('playing');
       soundLabel.textContent = 'Đang phát tiếng đàn nguyệt...';
       clearTimeout(soundToastTimer);
+    }
+
+    function resetPlayingUi(labelText = 'Chạm dây để nghe') {
+      isAudioPlaying = false;
+      clearTimeout(soundToastTimer);
+      soundToast.classList.remove('playing');
+      soundLabel.textContent = labelText;
+    }
+
+    async function tryPlayCurrentAudio() {
+      try {
+        kimAudio.currentTime = 0;
+        const p = kimAudio.play();
+        if (p && typeof p.then === 'function') {
+          await p;
+        }
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function playKimSound() {
+      setPlayingUi();
+
+      // Nếu nguồn hiện tại phát được thì phát ngay, không reset src
+      if (kimAudio.src && await tryPlayCurrentAudio()) {
+        return;
+      }
 
       const order = [
         AUDIO_CANDIDATES[audioIndex],
         ...AUDIO_CANDIDATES.filter((_, idx) => idx !== audioIndex)
       ];
 
-      let played = false;
       for (let i = 0; i < order.length; i++) {
         const candidate = order[i];
-        const ok = await tryPlayAudioSrc(candidate);
-        if (ok) {
+        kimAudio.pause();
+        kimAudio.src = candidate;
+        kimAudio.load();
+        if (await tryPlayCurrentAudio()) {
           audioIndex = AUDIO_CANDIDATES.indexOf(candidate);
-          played = true;
-          break;
+          return;
         }
       }
 
-      if (!played) {
-        soundToast.classList.remove('playing');
-        soundLabel.textContent = 'Không phát được âm thanh';
-        return;
-      }
-
-      soundToastTimer = setTimeout(() => {
-        soundToast.classList.remove('playing');
-        soundLabel.textContent = 'Chạm dây để nghe';
-      }, 2400);
+      resetPlayingUi('Không phát được âm thanh');
+      soundToastTimer = setTimeout(() => resetPlayingUi(), 2400);
     }
 
-    kimAudio.addEventListener('ended', () => {
-      clearTimeout(soundToastTimer);
-      soundToast.classList.remove('playing');
-      soundLabel.textContent = 'Chạm dây để nghe';
+    kimAudio.addEventListener('ended', () => resetPlayingUi());
+    kimAudio.addEventListener('error', () => {
+      if (!isAudioPlaying) resetPlayingUi('Lỗi file âm thanh');
     });
 
     soundToast.addEventListener('click', (e) => {
@@ -616,33 +624,65 @@
       playKimSound();
     });
 
-    // Raycaster + bounding-box hit-test để chạm vào đàn nguyệt dễ trúng hơn
+    // Raycast trực tiếp + fallback chiếu 8 đỉnh Box3 ra màn hình có nới vùng chạm
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
     const hitBox = new THREE.Box3();
-    const hitPoint = new THREE.Vector3();
+    const boxCorners = Array.from({ length: 8 }, () => new THREE.Vector3());
 
     function hitTestModel(clientX, clientY) {
       const cam = sceneEl && sceneEl.camera;
       const meshRoot = modelEl && modelEl.getObject3D('mesh');
       if (!cam || !meshRoot || !markerVisible) return false;
 
+      cam.updateMatrixWorld(true);
+      meshRoot.updateMatrixWorld(true);
+
       pointerNdc.x = (clientX / window.innerWidth) * 2 - 1;
       pointerNdc.y = -(clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(pointerNdc, cam);
 
       const hits = raycaster.intersectObject(meshRoot, true);
-      if (hits && hits.some((h) => h.object && h.object.visible)) {
-        return true;
+      if (hits && hits.length > 0) return true;
+
+      hitBox.setFromObject(meshRoot);
+      if (hitBox.isEmpty()) return false;
+
+      const { min, max } = hitBox;
+      boxCorners[0].set(min.x, min.y, min.z);
+      boxCorners[1].set(min.x, min.y, max.z);
+      boxCorners[2].set(min.x, max.y, min.z);
+      boxCorners[3].set(min.x, max.y, max.z);
+      boxCorners[4].set(max.x, min.y, min.z);
+      boxCorners[5].set(max.x, min.y, max.z);
+      boxCorners[6].set(max.x, max.y, min.z);
+      boxCorners[7].set(max.x, max.y, max.z);
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      let anyInFront = false;
+
+      for (const c of boxCorners) {
+        c.project(cam);
+        if (c.z <= 1) anyInFront = true;
+        const sx = (c.x * 0.5 + 0.5) * w;
+        const sy = (-c.y * 0.5 + 0.5) * h;
+        if (sx < minX) minX = sx;
+        if (sx > maxX) maxX = sx;
+        if (sy < minY) minY = sy;
+        if (sy > maxY) maxY = sy;
       }
 
-      meshRoot.updateMatrixWorld(true);
-      hitBox.setFromObject(meshRoot);
-      if (!hitBox.isEmpty()) {
-        hitBox.expandByScalar(0.08);
-        return raycaster.ray.intersectBox(hitBox, hitPoint) !== null;
-      }
-      return false;
+      if (!anyInFront) return false;
+
+      const pad = 36;
+      return (
+        clientX >= minX - pad &&
+        clientX <= maxX + pad &&
+        clientY >= minY - pad &&
+        clientY <= maxY + pad
+      );
     }
 
     // Điều khiển màn hình hướng dẫn
@@ -678,7 +718,6 @@
     const BASE_EMERGE_SCALE = 1.25;
     const TARGET_Z = 0.28;
 
-    // Hướng mặc định ban đầu: mặt đàn quay về hướng người xem
     const INITIAL_ROT_X = 0;
     const INITIAL_ROT_Y = 0;
     const initialQuat = new THREE.Quaternion().setFromEuler(
@@ -690,7 +729,7 @@
       )
     );
 
-    // Xoay tự do 360 độ bằng quaternion (nhạy và mượt hơn)
+    // Xoay tự do 360 độ bằng quaternion
     let isDragging = false;
     let hasUserInteracted = false;
     let lastX = 0;
@@ -713,7 +752,6 @@
     const MIN_ZOOM = 0.6;
     const MAX_ZOOM = 2.2;
 
-    // Làm mượt pose lên chính emergeRig (không ghi đè targetObj)
     const smoothPos = new THREE.Vector3();
     const smoothQuat = new THREE.Quaternion();
     const invTargetQuat = new THREE.Quaternion();
@@ -892,7 +930,7 @@
         isPinching = false;
       }
       if (e.touches.length === 0) {
-        if (isDragging && gestureMoved <= 12 && !isGuideOpen) {
+        if (isDragging && gestureMoved <= 18 && !isGuideOpen) {
           if (hitTestModel(gestureStartX, gestureStartY)) {
             playKimSound();
           }
@@ -938,7 +976,7 @@
     }, true);
 
     document.addEventListener('mouseup', (e) => {
-      if (isDragging && gestureMoved <= 12 && !isGuideOpen) {
+      if (isDragging && gestureMoved <= 18 && !isGuideOpen) {
         if (!isUiControl(e.target) && hitTestModel(e.clientX, e.clientY)) {
           playKimSound();
         }
